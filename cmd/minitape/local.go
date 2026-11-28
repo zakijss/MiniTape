@@ -398,7 +398,9 @@ func (a *app) localFolder(dir string) *view {
 		}
 		d, ok := it.Value.(string)
 		if !ok {
-			v.open(it)
+			if !a.playNext(v, it) {
+				v.open(it)
+			}
 			return
 		}
 		go func() {

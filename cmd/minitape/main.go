@@ -185,6 +185,8 @@ type playerCtl interface {
 	Jump(i int, id string)
 	Remove(i int, id string)
 	Move(i, d int, id string) // d: -1 up, 1 down
+	PlayNext(q []Song)        // after the current song
+	ShuffleRest()             // the songs after the current one
 }
 
 // view is one screen on the navigation stack.
@@ -205,6 +207,8 @@ type view struct {
 	// update, if set, runs before each draw, with the player's state.
 	update func(st NowPlaying)
 	hints  []ui.Hint // if set, the footer's buttons before SELECT and B
+	// noPlayer leaves SELECT out of the footer: B goes to Now Playing.
+	noPlayer bool
 
 	// Album and playlist pages show the cover and details on the left, and
 	// a short kind ("Album") in the header instead of repeating the name.
@@ -227,6 +231,9 @@ type app struct {
 	stack  []*view
 	np     bool // showing Now Playing
 	poke   func()
+	// note, if set, takes the header's second line until the next button
+	// press: what a button did ("Up next: ...")
+	note string
 	// done carries work finished in the background back to the event loop,
 	// which applies it: views are changed only there, where draw reads
 	// them.
@@ -808,7 +815,7 @@ func (a *app) starred() *view {
 		}
 		if al, ok := it.Value.(Album); ok {
 			a.playAlbum(al)
-		} else {
+		} else if !a.playNext(v, it) {
 			v.open(it)
 		}
 	}
@@ -860,7 +867,7 @@ func (a *app) search(initial string) {
 		if it := v.list.Selected(); it != nil {
 			if al, ok := it.Value.(Album); ok {
 				a.playAlbum(al)
-			} else {
+			} else if !a.playNext(v, it) {
 				v.open(it)
 			}
 		}
@@ -890,6 +897,34 @@ func (a *app) songItems(songs []Song) []ui.Item {
 			Image: func() image.Image { return a.shown(a.thumb(id), a.listThumb) }}
 	}
 	return items
+}
+
+// songRow is the index in v.songs of the selected row, -1 when it isn't a
+// song (an album, an artist or a folder above the songs).
+func songRow(v *view) int {
+	if it := v.list.Selected(); it != nil {
+		if k, ok := it.Value.(int); ok && k >= 0 && k < len(v.songs) {
+			return k
+		}
+	}
+	return -1
+}
+
+// queueable reports whether songs can be put after the one playing: there
+// is one, and it isn't a station, which doesn't end.
+func queueable(st NowPlaying) bool { return st.Has && st.Song.Radio == "" }
+
+// playNext puts the song on row it of v after the one playing, and says so
+// in the header. It reports false when that can't be done (nothing
+// playing, a station, or not a song's row).
+func (a *app) playNext(v *view, it *ui.Item) bool {
+	k, ok := it.Value.(int)
+	if !ok || k < 0 || k >= len(v.songs) || !queueable(a.player.State()) {
+		return false
+	}
+	a.player.PlayNext(v.songs[k : k+1])
+	a.note = "Up next: " + v.songs[k].Title
+	return true
 }
 
 func (a *app) artists() *view {
@@ -978,9 +1013,10 @@ func (a *app) songList(title string, numbered bool, fetch func() ([]Song, error)
 		a.player.Play(v.songs, it.Value.(int))
 		a.np = true
 	}
-	// START (play) does the same as A: play from the highlighted song.
+	// START puts the highlighted song after the one playing; with nothing
+	// playing it does the same as A: play from it.
 	v.play = func() {
-		if it := v.list.Selected(); it != nil {
+		if it := v.list.Selected(); it != nil && !a.playNext(v, it) {
 			v.open(it)
 		}
 	}
@@ -1045,6 +1081,7 @@ func (a *app) shuffleFrom(title string, fetch func() ([]Song, error), empty stri
 }
 
 func (a *app) handle(ev ui.Event) {
+	a.note = ""
 	if a.np {
 		switch ev.Button {
 		case ui.Y:
@@ -1374,20 +1411,28 @@ func (a *app) draw() {
 		v.update(st)
 	}
 	hints := []ui.Hint{{Button: "A", Label: "Open"}}
+	next := v.play != nil && songRow(v) >= 0 && queueable(st) // START: up next
 	if v.hints != nil {
 		hints = append([]ui.Hint(nil), v.hints...)
 	} else if v.songs != nil && v.kind != "" { // an album or playlist: A plays
 		hints[0].Label = "Play"
+		if next {
+			hints = append(hints, ui.Hint{Button: "START", Label: "Next"})
+		}
 	} else if v.play != nil {
-		hints = append(hints, ui.Hint{Button: "START", Label: "Play"})
+		play := "Play"
+		if next {
+			play = "Next"
+		}
+		hints = append(hints, ui.Hint{Button: "START", Label: play})
 	}
 	if v.shuffle != nil && len(v.songs) > 1 {
 		hints = append(hints, ui.Hint{Button: "X", Label: "Shuffle"})
 	}
-	if v.refresh != nil {
+	if v.refresh != nil && !next { // Y still refreshes; Next needs the room
 		hints = append(hints, ui.Hint{Button: "Y", Label: "Refresh"})
 	}
-	if st.Has {
+	if st.Has && !v.noPlayer {
 		np := "Now playing"
 		if len(hints) > 2 { // a full footer would cut it short
 			np = "Player"
@@ -1400,7 +1445,7 @@ func (a *app) draw() {
 		hints = append(hints, ui.Hint{Button: "B", Label: "Exit"})
 	}
 	// background, title and buttons are drawn once and reused (StaticFrame)
-	top := s.StaticFrame(head, v.sub, hints...)
+	top := s.StaticFrame(head, cmp.Or(a.note, v.sub), hints...)
 
 	bottom := footerTop - 6
 	if st.Has {
@@ -1419,6 +1464,9 @@ func (a *app) draw() {
 		if k, ok := it.Value.(int); ok && k >= 0 && k < len(v.songs) {
 			if st.Has && st.Playing && v.songs[k].ID == st.Song.ID {
 				it.Detail = "playing"
+				if st.Paused { // as the queue says
+					it.Detail = "paused"
+				}
 			} else {
 				it.Detail = durText(v.songs[k])
 			}
@@ -1444,7 +1492,7 @@ func (a *app) draw() {
 // sized to fit between the header (top) and bottom.
 func (a *app) drawArtPanel(v *view, top, bottom int) {
 	s := a.scr
-	size := min(188, bottom-top-74)
+	size := min(188, bottom-top-96) // room for the title and two lines under it
 	r := image.Rect(24, top+4, 24+size, top+4+size)
 	s.Shadow(r, 14)
 	if img := a.shown(a.cover(v.art), size); img != nil {

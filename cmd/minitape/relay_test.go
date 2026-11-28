@@ -698,3 +698,45 @@ func TestRelayMemoryWindow(t *testing.T) {
 		t.Errorf("%d bytes still held after the song was read", held)
 	}
 }
+
+// A song set aside for ffplay that ffplay never asked for (skipped, or
+// back to the one before, before it connected) is dropped when the next
+// URL is asked for, instead of downloading on and holding up the next
+// prefetch.
+func TestRelayDropsAnUnusedPending(t *testing.T) {
+	fs := newFakeServer(t, 4<<20)
+	fs.setPause(func(string, int) { time.Sleep(20 * time.Millisecond) })
+	r := newTestRelay(t, fs)
+	one, two := Song{ID: "one"}, Song{ID: "two"}
+	r.Prefetch(two)
+	deadline := time.Now().Add(3 * time.Second)
+	for fs.count("two") == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	r.URL(two, 0) // set aside; its ffplay is stopped before it connects
+	u := r.URL(one, 0)
+	r.mu.Lock()
+	pending := r.pending
+	r.mu.Unlock()
+	if pending != nil {
+		t.Fatalf("song %q is still set aside", pending.id)
+	}
+	for {
+		fs.mu.Lock()
+		gone := fs.cancelled["two"]
+		fs.mu.Unlock()
+		if gone {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the unused song kept downloading")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	resp, err := http.Get(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.ReadFull(resp.Body, make([]byte, 1000))
+	resp.Body.Close()
+}

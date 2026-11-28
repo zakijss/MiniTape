@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/md5"
 	"crypto/rand"
 	"encoding/hex"
@@ -15,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -595,6 +597,9 @@ func (c *Subsonic) Lyrics(s Song) (lines []LyricLine, synced bool, err error) {
 			l := r.R.LyricsList.StructuredLyrics[best]
 			for _, x := range l.Line {
 				lines = append(lines, LyricLine{At: time.Duration(x.Start-l.Offset) * time.Millisecond, Text: strings.TrimSpace(x.Value)})
+			}
+			if l.Synced { // a server may list a chorus once per time it is sung, at the end
+				slices.SortStableFunc(lines, func(a, b LyricLine) int { return cmp.Compare(a.At, b.At) })
 			}
 			return lines, l.Synced, nil
 		}

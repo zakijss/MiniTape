@@ -5,7 +5,6 @@ import (
 	"os/exec"
 	"strconv"
 	"syscall"
-	"unsafe"
 
 	"github.com/zakijss/minideck/procs"
 )
@@ -31,17 +30,6 @@ const (
 	schedOther = 0
 	schedFIFO  = 1
 )
-
-// setScheduling sets the scheduling policy of process pid (its main
-// thread, as chrt -p does).
-func setScheduling(pid, policy, prio int) error {
-	param := struct{ prio int32 }{int32(prio)}
-	_, _, errno := syscall.RawSyscall(syscall.SYS_SCHED_SETSCHEDULER, uintptr(pid), uintptr(policy), uintptr(unsafe.Pointer(&param)))
-	if errno != 0 {
-		return errno
-	}
-	return nil
-}
 
 // chrtPath is the device's chrt (BusyBox), used to start ffplay with
 // real-time scheduling, so that every thread it starts has it; "" if there

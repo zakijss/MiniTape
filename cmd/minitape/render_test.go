@@ -32,6 +32,8 @@ func (p *stillPlayer) Queue() ([]Song, int, error) {
 func (p *stillPlayer) Jump(i int, id string)    {}
 func (p *stillPlayer) Remove(i int, id string)  {}
 func (p *stillPlayer) Move(i, d int, id string) {}
+func (p *stillPlayer) PlayNext(q []Song)        {}
+func (p *stillPlayer) ShuffleRest()             {}
 func (p *stillPlayer) State() NowPlaying        { return p.st }
 
 // testCover is a 1000x1000 JPEG with fine detail (thin rings, stripes and
@@ -63,8 +65,9 @@ func testCover(t *testing.T) []byte {
 }
 
 // TestScreens draws Now Playing, an album page, an album list with the
-// mini player, the lyrics, a failed lyrics fetch, Settings and the radio
-// screens to PNG files in DIR for review. It runs only with
+// mini player, a song put next, the first screen, the queue, the lyrics, a
+// failed lyrics fetch, Settings and the radio screens to PNG files in DIR
+// for review. It runs only with
 // MINIDECK_GALLERY=DIR set.
 func TestScreens(t *testing.T) {
 	dir := os.Getenv("MINIDECK_GALLERY")
@@ -120,17 +123,46 @@ func TestScreens(t *testing.T) {
 		for i, x := range songs {
 			items[i] = ui.Item{Label: trackLabel(x.Track, x.Title), Detail: fmtDur(x.Duration), Value: i}
 		}
-		a.stack = []*view{{title: "Night Signals", kind: "Album", art: "al1", info: []string{"The Static Gardens"},
+		a.stack = []*view{{title: "MiniTape"}, {title: "Night Signals", kind: "Album", art: "al1", info: []string{"The Static Gardens"},
 			year: 2007, songs: songs, list: ui.List{Items: items}, refresh: func() {}, shuffle: func() {}}}
 		a.draw()
 
 		open("minitape-albums" + suffix)
 		al := []Album{{ID: "al1", Name: "Night Signals", Artist: "The Static Gardens", Year: 2007, CoverArt: "al1"},
 			{ID: "al2", Name: "Low Orbit", Artist: "Paper Satellites", Year: 2001, CoverArt: "al1"}}
-		a.stack = []*view{{title: "Recently added", list: ui.List{Items: a.albumItems(al)}, play: func() {}, refresh: func() {}}}
+		a.stack = []*view{{title: "MiniTape"}, {title: "Recently added", list: ui.List{Items: a.albumItems(al)}, play: func() {}, refresh: func() {}}}
 		a.draw()
 	}
 	a.cfg.CoverStyle = ""
+
+	// START on a song while another plays: the song goes next, and the
+	// header says so.
+	open("minitape-album-play-next")
+	a.player = &stillPlayer{NowPlaying{Song: songs[2], Has: true, Playing: true, Elapsed: 20 * time.Second, Pos: 2, Len: 3}}
+	album := a.songList("Night Signals", true, func() ([]Song, error) { return songs, nil })
+	album.kind, album.art, album.info, album.year = "Album", "al1", []string{"The Static Gardens"}, 2007
+	a.done = make(chan func(), 8)
+	a.stack = []*view{{title: "MiniTape"}, album}
+	a.waitLoaded(t, album)
+	album.list.Sel = 1
+	a.handle(ui.Event{Button: ui.Start, Pressed: true})
+	a.draw()
+	a.note = ""
+
+	// The first screen, and the queue (Down on Now Playing).
+	open("minitape-home")
+	a.server = true
+	a.stack = []*view{a.home()}
+	a.draw()
+	a.server = false // the radio screens below ask no server
+
+	open("minitape-queue")
+	a.player = &queuePlayer{stillPlayer: stillPlayer{NowPlaying{Song: songs[1], Has: true, Playing: true, Pos: 1, Len: 3, Queue: 1}}, q: songs}
+	q := a.queueView()
+	a.stack = []*view{{title: "MiniTape"}, q}
+	a.waitLoaded(t, q)
+	a.player = &stillPlayer{NowPlaying{Song: songs[0], Has: true, Playing: true, Elapsed: 71 * time.Second,
+		Pos: 0, Len: 3, Next: songs[1:]}}
 
 	// An album with Arabic titles (one with Latin and digits in it), as
 	// the album page and the album list draw them.
@@ -145,7 +177,7 @@ func TestScreens(t *testing.T) {
 	for i, x := range arSongs {
 		items[i] = ui.Item{Label: trackLabel(x.Track, x.Title), Detail: fmtDur(x.Duration), Value: i}
 	}
-	a.stack = []*view{{title: "كيفك إنت", kind: "Album", art: "al1", info: []string{"فيروز"},
+	a.stack = []*view{{title: "MiniTape"}, {title: "كيفك إنت", kind: "Album", art: "al1", info: []string{"فيروز"},
 		year: 1991, songs: arSongs, list: ui.List{Items: items, Sel: 2}}}
 	a.draw()
 
@@ -153,7 +185,7 @@ func TestScreens(t *testing.T) {
 	arAl := []Album{{ID: "al1", Name: "كيفك إنت", Artist: "فيروز", Year: 1991, CoverArt: "al1"},
 		{ID: "al2", Name: "שירים", Artist: "עידן רייכל", Year: 2006, CoverArt: "al1"},
 		{ID: "al3", Name: "夜に駆ける", Artist: "YOASOBI", Year: 2020, CoverArt: "al1"}}
-	a.stack = []*view{{title: "Recently added", list: ui.List{Items: a.albumItems(arAl)}}}
+	a.stack = []*view{{title: "MiniTape"}, {title: "Recently added", list: ui.List{Items: a.albumItems(arAl)}}}
 	a.draw()
 
 	open("minitape-lyrics")

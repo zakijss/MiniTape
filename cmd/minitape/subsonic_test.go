@@ -113,3 +113,23 @@ func TestLyrics(t *testing.T) {
 		t.Errorf("currentLine with no lines = %d", got)
 	}
 }
+
+// Timed lines a server sends out of order (a chorus listed once with each
+// time it is sung) are put in time order, so the line sung is the one
+// shown.
+func TestLyricsInTimeOrder(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"subsonic-response": {"status": "ok", "lyricsList": {"structuredLyrics": [
+			{"synced": true, "line": [{"start": 1000, "value": "verse"}, {"start": 3000, "value": "chorus"}, {"start": 9000, "value": "chorus"}, {"start": 5000, "value": "bridge"}]}
+		]}}}`))
+	}))
+	defer srv.Close()
+	c := &Subsonic{Base: srv.URL, User: "u", Password: "p", HTTP: srv.Client()}
+	lines, _, err := c.Lyrics(Song{ID: "s"})
+	if err != nil || len(lines) != 4 {
+		t.Fatalf("lines %v err %v", lines, err)
+	}
+	if got := lines[currentLine(lines, 6*time.Second)].Text; got != "bridge" {
+		t.Errorf("at 0:06 the line shown is %q, want bridge", got)
+	}
+}

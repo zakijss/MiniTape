@@ -30,7 +30,7 @@ Needs a Miyoo Mini Plus on Onion OS 4.4. For a server or radio, Wi-Fi; a Navidro
 
 The first start asks for your server, user name and password, or to play only the music on the card (a server can be added later in **Settings > Music server**). Servers on your private network (Tailscale, Headscale, WireGuard or NetBird) work through [MiniScale](https://github.com/zakijss/MiniScale).
 
-In the lists, **Y** refreshes from the server (lists open at once from the copy on the card), **X** shuffles an album or playlist, and **L2**/**R2** jump to the top and the bottom. In Artists, and in Albums and Folders on the card, **Left**/**Right** go to the previous or next letter (the server's artists by its own letters, so "The Beatles" may be under B); elsewhere they move six rows, as **L1**/**R1** do. **SELECT** opens the now-playing screen from anywhere else in the app.
+In the lists, **Y** refreshes from the server (lists open at once from the copy on the card), **X** shuffles an album or playlist, and **L2**/**R2** jump to the top and the bottom. While a song plays, **START** on another song puts it next in the queue. In Artists, and in Albums and Folders on the card, **Left**/**Right** go to the previous or next letter (the server's artists by its own letters, so "The Beatles" may be under B); elsewhere they move six rows, as **L1**/**R1** do. **SELECT** opens the now-playing screen from anywhere else in the app.
 
 <details>
 <summary><b>Now playing and the queue</b></summary>
@@ -48,7 +48,7 @@ In the lists, **Y** refreshes from the server (lists open at once from the copy 
 | X | stop |
 | B | back |
 
-In the queue, **A** plays the selected song, **X** takes it out (not the current one), **L2**/**R2** move it up and down, and **B** goes back.
+In the queue, **A** plays the selected song, **X** takes it out (not the current one), **L2**/**R2** move it up and down, **Y** shuffles the songs after the current one, and **B** goes back.
 
 The sleep timer pauses the music after 15 to 90 minutes, or at the end of the song, and keeps counting with MiniTape closed. The Miyoo can't tell when headphones are plugged in or out (the jack switches the speaker off by itself), so MiniTape doesn't pause on unplugging.
 

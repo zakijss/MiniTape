@@ -125,18 +125,23 @@ func (r *relay) prune() {
 // after: a fetch of s already under way is set aside for ffplay here, so
 // that prefetch doesn't replace it.
 func (r *relay) URL(s Song, at int) string {
+	r.mu.Lock()
+	// The player stops one ffplay before it asks for the next one's URL: a
+	// song set aside that no ffplay took (skipped before it connected) is
+	// no one's now. Left, it would keep downloading, and the next prefetch
+	// would wait behind it.
+	if r.pending != nil {
+		r.pending.stop()
+		r.pending = nil
+	}
+	if n := r.next; n != nil && n.id == s.ID && at == 0 && s.Radio == "" {
+		r.pending, r.next = n, nil
+	}
+	r.mu.Unlock()
 	if s.Radio != "" {
 		return r.radioURL(s)
 	}
 	r.note(s)
-	r.mu.Lock()
-	if n := r.next; n != nil && n.id == s.ID && at == 0 {
-		if r.pending != nil {
-			r.pending.stop()
-		}
-		r.pending, r.next = n, nil
-	}
-	r.mu.Unlock()
 	return "http://" + r.addr + "/s/" + url.PathEscape(s.ID) + "?t=" + strconv.Itoa(at)
 }
 

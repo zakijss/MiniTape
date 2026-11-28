@@ -4,11 +4,13 @@ import "github.com/zakijss/minideck/ui"
 
 // queueView lists the queue (Down on Now Playing), the current song
 // marked. A plays a song, X takes one out (not the current one), L2 and R2
-// move it up and down; B goes back to Now Playing. The list is read from
-// the player again whenever the queue changes.
+// move it up and down, Y shuffles the songs after the current one; B goes
+// back to Now Playing. The list is read from the player again whenever the
+// queue changes.
 func (a *app) queueView() *view {
 	v := &view{title: "Queue", loading: true,
-		hints: []ui.Hint{{Button: "A", Label: "Play"}, {Button: "X", Label: "Remove"}, {Button: "L2/R2", Label: "Move"}}}
+		hints:    []ui.Hint{{Button: "A", Label: "Play"}, {Button: "X", Label: "Remove"}, {Button: "L2/R2", Label: "Move"}, {Button: "Y", Label: "Shuffle"}},
+		noPlayer: true}
 	var songs []Song
 	qver, first := -1, true
 	// seq numbers the reads of the queue: an older one that answers late
@@ -89,6 +91,10 @@ func (a *app) queueView() *view {
 		case ui.X:
 			if i, id, ok := sel(); ok {
 				a.player.Remove(i, id)
+			}
+		case ui.Y: // the songs after the current one
+			if !v.loading {
+				a.player.ShuffleRest()
 			}
 		case ui.L2, ui.R2:
 			d := 1

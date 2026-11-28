@@ -180,6 +180,16 @@ func runDaemon(dir string) {
 		pl.Play(queue, idx)
 		json.NewEncoder(w).Encode(song)
 	})
+	// /play-next: songs to play after the current one
+	mux.HandleFunc("/play-next", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Queue []ownSong }
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		pl.PlayNext(fromOwn(req.Queue))
+	})
+	mux.HandleFunc("/shuffle-rest", func(w http.ResponseWriter, r *http.Request) { pl.ShuffleRest() })
 	mux.HandleFunc("/toggle", func(w http.ResponseWriter, r *http.Request) { pl.Toggle() })
 	mux.HandleFunc("/next", func(w http.ResponseWriter, r *http.Request) { pl.Next() })
 	mux.HandleFunc("/prev", func(w http.ResponseWriter, r *http.Request) { pl.Prev() })
@@ -549,6 +559,15 @@ func (r *remote) Play(q []Song, i int) {
 		Index int
 	}{ownSongs(q), i})
 }
+
+// PlayNext puts songs right after the current one.
+func (r *remote) PlayNext(q []Song) {
+	r.post("/play-next", struct{ Queue []ownSong }{ownSongs(q)})
+}
+
+// ShuffleRest shuffles the songs after the current one.
+func (r *remote) ShuffleRest() { r.post("/shuffle-rest", nil) }
+
 func (r *remote) Toggle()    { r.post("/toggle", nil) }
 func (r *remote) Next()      { r.post("/next", nil) }
 func (r *remote) Prev()      { r.post("/prev", nil) }

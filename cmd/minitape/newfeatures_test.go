@@ -21,6 +21,10 @@ import (
 func TestRefreshSkipsTheCard(t *testing.T) {
 	var asked atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/getAlbum") { // the cover, drawn meanwhile
+			http.NotFound(w, r)
+			return
+		}
 		songs := `{"id":"s1","title":"One","duration":60,"track":1}`
 		if asked.Add(1) > 1 { // the album has grown on the server since
 			songs += `,{"id":"s2","title":"Two","duration":60,"track":2}`

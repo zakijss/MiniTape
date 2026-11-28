@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -278,3 +279,102 @@ func TestServerPathIsNotLocal(t *testing.T) {
 		t.Fatal("ffplay started")
 	}
 }
+
+// PlayNext puts songs right after the one playing (the next song is
+// fetched ahead), or plays them with nothing in the queue; ShuffleRest
+// leaves the songs up to the current one where they are.
+func TestPlayerPlayNextAndShuffleRest(t *testing.T) {
+	fakeFFplay(t, "exec sleep 30")
+	p := NewPlayer(func(s Song, at int) string { return "x" }, nil)
+	var fetched []string
+	p.prefetch = func(s Song) { fetched = append(fetched, s.ID) }
+	defer p.Stop()
+	p.PlayNext([]Song{{ID: "a"}})
+	if st := p.State(); st.Song.ID != "a" || !st.Playing || st.Len != 1 {
+		t.Fatalf("into an empty queue: %+v", st)
+	}
+	p.Play([]Song{{ID: "a"}, {ID: "b"}, {ID: "c"}}, 1)
+	v := p.State().Queue
+	p.PlayNext([]Song{{ID: "x"}})
+	if q, pos := p.Queue(); ids(q) != "a b x c" || pos != 1 || p.State().Song.ID != "b" || p.State().Queue == v {
+		t.Fatalf("play next: %s at %d", ids(q), pos)
+	}
+	if got := strings.Join(fetched, " "); !strings.HasSuffix(got, "c x") {
+		t.Fatalf("fetched ahead: %q, want x last", got)
+	}
+	long := []Song{{ID: "a"}, {ID: "b"}}
+	for i := range 30 {
+		long = append(long, Song{ID: strconv.Itoa(i)})
+	}
+	p.Play(long, 1)
+	v = p.State().Queue
+	p.ShuffleRest()
+	q, pos := p.Queue()
+	if pos != 1 || ids(q[:2]) != "a b" || p.State().Queue == v || ids(q[2:]) == ids(long[2:]) {
+		t.Fatalf("shuffle the rest: %s at %d", ids(q), pos)
+	}
+	rest := slices.Clone(q[2:])
+	slices.SortFunc(rest, func(x, y Song) int { n, _ := strconv.Atoi(x.ID); m, _ := strconv.Atoi(y.ID); return n - m })
+	if ids(rest) != ids(long[2:]) {
+		t.Fatalf("songs lost or added: %s", ids(rest))
+	}
+	p.Play([]Song{{ID: "a"}, {ID: "b"}}, 0) // one song after: nothing to shuffle
+	v = p.State().Queue
+	if p.ShuffleRest(); p.State().Queue != v {
+		t.Fatal("shuffled a single song")
+	}
+}
+
+// START on a song's row puts it after the one playing and says so in the
+// header; with nothing playing, or a station, it plays from the song as A
+// does. Y in the queue shuffles the rest.
+func TestStartPlaysNext(t *testing.T) {
+	a := testApp(t, "http://127.0.0.1:1")
+	songs := []Song{{ID: "s1", Title: "One"}, {ID: "s2", Title: "Two"}}
+	pl := &queuePlayer{}
+	a.player = pl
+	v := &view{title: "Night Signals", kind: "Album", songs: songs,
+		list: ui.List{Items: []ui.Item{{Label: "One", Value: 0}, {Label: "Two", Value: 1}}, Sel: 1}}
+	a.stack = []*view{a.home()}
+	v = a.songListLike(v)
+	a.push(v)
+	a.handle(ui.Event{Button: ui.Start, Pressed: true})
+	if got := strings.Join(pl.ops, ","); got != "play 1" || !a.np {
+		t.Fatalf("with nothing playing: ops %q, np %v", got, a.np)
+	}
+	a.np, pl.ops = false, nil
+	pl.st = NowPlaying{Song: Song{ID: "r", Radio: "http://r/"}, Has: true, Playing: true}
+	a.handle(ui.Event{Button: ui.Start, Pressed: true})
+	if got := strings.Join(pl.ops, ","); got != "play 1" {
+		t.Fatalf("with a station playing: ops %q", got)
+	}
+	a.np, pl.ops = false, nil
+	pl.st = NowPlaying{Song: Song{ID: "z"}, Has: true, Playing: true}
+	a.handle(ui.Event{Button: ui.Start, Pressed: true})
+	if got := strings.Join(pl.ops, ","); got != "next s2" || a.np || a.note != "Up next: Two" {
+		t.Fatalf("with a song playing: ops %q, np %v, note %q", got, a.np, a.note)
+	}
+	a.handle(ui.Event{Button: ui.Up, Pressed: true})
+	if a.note != "" {
+		t.Fatal("the note stayed after the next press")
+	}
+	pl.ops = nil
+	q := a.queueView()
+	q.loading = false
+	a.push(q)
+	a.handle(ui.Event{Button: ui.Y, Pressed: true})
+	if got := strings.Join(pl.ops, ","); got != "shuffle" {
+		t.Fatalf("Y in the queue: ops %q", got)
+	}
+}
+
+// songListLike gives v the buttons songList gives an album page.
+func (a *app) songListLike(v *view) *view {
+	w := a.songList(v.title, true, func() ([]Song, error) { return v.songs, nil })
+	w.kind, w.songs, w.list, w.loading = v.kind, v.songs, v.list, false
+	return w
+}
+
+func (p *queuePlayer) Play(q []Song, i int) { p.ops = append(p.ops, fmt.Sprint("play ", i)) }
+func (p *queuePlayer) PlayNext(q []Song)    { p.ops = append(p.ops, "next "+ids(q)) }
+func (p *queuePlayer) ShuffleRest()         { p.ops = append(p.ops, "shuffle") }

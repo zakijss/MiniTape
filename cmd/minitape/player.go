@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math/rand"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -180,6 +181,49 @@ func (p *Player) Move(i, d int, id string) {
 	p.qver++
 }
 
+// PlayNext puts songs right after the one playing, ahead of the rest of
+// the queue; with nothing in the queue, they play now.
+func (p *Player) PlayNext(songs []Song) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(songs) == 0 {
+		return
+	}
+	if p.pos < 0 || p.pos >= len(p.queue) {
+		p.queue, p.pos, p.suspended = append([]Song(nil), songs...), 0, false
+		p.qver++
+		p.startLocked(0)
+		return
+	}
+	p.queue = slices.Insert(p.queue, p.pos+1, songs...)
+	p.qver++
+	p.prefetchNextLocked()
+}
+
+// ShuffleRest puts the songs after the one playing in a random order.
+func (p *Player) ShuffleRest() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pos < 0 || p.pos+2 >= len(p.queue) { // fewer than two after it
+		return
+	}
+	rest := p.queue[p.pos+1:]
+	rand.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
+	p.qver++
+	p.prefetchNextLocked()
+}
+
+// prefetchNextLocked tells the relay about the song after the one
+// playing, after the queue changed under it.
+func (p *Player) prefetchNextLocked() {
+	if p.cmd == nil || p.prefetch == nil || p.pos+1 >= len(p.queue) {
+		return
+	}
+	if n := p.queue[p.pos+1]; n.Path == "" && n.Radio == "" {
+		p.prefetch(n)
+	}
+}
+
 func (p *Player) stopLocked() {
 	p.gen++
 	if p.cmd != nil && p.cmd.Process != nil {
@@ -249,9 +293,7 @@ func (p *Player) startLocked(at time.Duration) {
 		p.plays++
 	}
 	p.cmd, p.started, p.pausedD, p.offset = cmd, time.Now(), 0, time.Duration(sec)*time.Second
-	if p.prefetch != nil && p.pos+1 < len(p.queue) && p.queue[p.pos+1].Path == "" && p.queue[p.pos+1].Radio == "" {
-		p.prefetch(p.queue[p.pos+1])
-	}
+	p.prefetchNextLocked()
 	gen := p.gen
 	go func() {
 		err := cmd.Wait()

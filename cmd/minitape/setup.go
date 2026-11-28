@@ -42,19 +42,32 @@ func setup(scr *ui.Screen, input <-chan ui.Event, dir string, cfg *Settings, sec
 		c := &Subsonic{Base: tnet.NormalizeURL(server.Value, "4533"), User: user.Value, Password: password(), HTTP: tnet.Client(12 * time.Second)}
 		return c.Ping()
 	}
+	// Changes go to a copy first: a save that fails leaves the settings in
+	// memory as they are on the card, so a later save can't write them.
 	f.Commit = func() error {
-		cfg.URL, cfg.User = tnet.NormalizeURL(server.Value, "4533"), strings.TrimSpace(user.Value)
-		cfg.LocalOnly = false
-		if cfg.Secret == "" {
-			cfg.Secret = "navidrome"
+		c := *cfg
+		c.URL, c.User = tnet.NormalizeURL(server.Value, "4533"), strings.TrimSpace(user.Value)
+		c.LocalOnly = false
+		if c.Secret == "" {
+			c.Secret = "navidrome"
 		}
 		if pass.Value != "" {
-			sec[cfg.Secret] = pass.Value
+			old, had := sec[c.Secret]
+			sec[c.Secret] = pass.Value
 			if err := secrets.Save(filepath.Join(dir, "secrets.enc"), sec); err != nil {
+				if had {
+					sec[c.Secret] = old
+				} else {
+					delete(sec, c.Secret)
+				}
 				return err
 			}
 		}
-		return saveSettings(dir, cfg)
+		if err := saveSettings(dir, &c); err != nil {
+			return err
+		}
+		*cfg = c
+		return nil
 	}
 	return f.Run(scr, input)
 }

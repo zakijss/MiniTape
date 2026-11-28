@@ -6,6 +6,24 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- START on a song, while another plays, puts it next in the queue: in an album, a playlist, Search, Starred and a folder on the card. The header says "Up next" and the song's name. With nothing playing, or a station, START plays from the song as before.
+- Y in the queue shuffles the songs after the current one.
+
+### Changed
+
+- The album and playlist page keeps room for the year and the count of songs under the cover while the mini player shows.
+- The queue's footer shows Y Shuffle instead of SELECT, which did what B does there.
+- The song playing reads "paused" in an album or other list while it is paused, as it does in the queue.
+- Dependencies updated: MiniDeck 1.3.1, newer root certificates.
+
+### Fixed
+
+- A song set aside to play next, then skipped before it started, kept downloading, and the next song's download waited behind it. Without room on the card it held 8 MB of memory until the next song change.
+- Timed lyrics a server lists out of order (a chorus once with each of its times) are put in time order, so the line highlighted is the one sung.
+- A server login that couldn't be saved no longer stays in memory, where saving another setting later would have written it.
+
 ## [1.3.0] - 2026-11-20
 
 ### Added
@@ -109,7 +127,8 @@ All notable changes are listed here. The format follows
 
 - The first release: browsing, background playback with an on-screen ticker, lyrics, pixel-art covers, Last.fm and ListenBrainz scrobbling, songs downloaded ahead to the card with bit rate steps, and real-time audio scheduling. Settings for the streaming quality, the room for downloaded songs (and clearing them), the menu ticker, background playback and cover art.
 
-[Unreleased]: https://github.com/zakijss/MiniTape/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/zakijss/MiniTape/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/zakijss/MiniTape/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/zakijss/MiniTape/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/zakijss/MiniTape/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/zakijss/MiniTape/compare/v1.1.0...v1.1.1

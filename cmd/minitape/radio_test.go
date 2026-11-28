@@ -471,6 +471,7 @@ func TestPlayerRadio(t *testing.T) {
 	if st := ended.State(); st.Pos != 1 || st.Plays != plays || !st.Playing || st.Err != "" {
 		t.Fatalf("after the stream ended: %+v", st)
 	}
+	ended.Stop() // it tunes in again and again; not while ffplay is swapped below
 
 	// ffplay fails on it: an error, not another try
 	fakeFFplay(t, "sleep 0.3; exit 1")
