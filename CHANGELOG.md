@@ -16,7 +16,7 @@ All notable changes are listed here. The format follows
 - The album and playlist page keeps room for the year and the count of songs under the cover while the mini player shows.
 - The queue's footer shows Y Shuffle instead of SELECT, which did what B does there.
 - The song playing reads "paused" in an album or other list while it is paused, as it does in the queue.
-- Dependencies updated: MiniDeck 1.3.1, newer root certificates.
+- Dependencies updated: MiniDeck 1.3.2, newer root certificates.
 
 ### Fixed
 

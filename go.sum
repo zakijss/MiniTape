@@ -1,5 +1,5 @@
-github.com/zakijss/minideck v1.3.1 h1:tJdoV97ZMlJXkzHlp/dqsgE15t0hUhii4Mo89pkN1yo=
-github.com/zakijss/minideck v1.3.1/go.mod h1:VmBAIyGaENgZyKZcvqNb281zbkjGXEm1ZcXRSe3OLUk=
+github.com/zakijss/minideck v1.3.2 h1:PMyYMuJjEubCUhXy7N0yR7sco8fAWvrdiPiZVVTX7Ks=
+github.com/zakijss/minideck v1.3.2/go.mod h1:VmBAIyGaENgZyKZcvqNb281zbkjGXEm1ZcXRSe3OLUk=
 golang.org/x/crypto/x509roots/fallback v0.0.0-20261123192653-4dc4fb521066 h1:IkSTNrk5HNulTzFHeCzJ5t3UnzLJkSIPaU7nmNI37Uk=
 golang.org/x/crypto/x509roots/fallback v0.0.0-20261123192653-4dc4fb521066/go.mod h1:HPze8vhfG6fO06AM+VSvxRm4E3+5Yk375mgrJ5M2z1E=
 golang.org/x/image v0.48.0 h1:1AvuPcuoOTJpA7s4VZ5umrb90T3So0rkB/bSGmxkxik=
