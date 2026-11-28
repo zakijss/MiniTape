@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-28
+
 ### Added
 
 - START on a song, while another plays, puts it next in the queue: in an album, a playlist, Search, Starred and a folder on the card. The header says "Up next" and the song's name. With nothing playing, or a station, START plays from the song as before.
@@ -127,7 +129,8 @@ All notable changes are listed here. The format follows
 
 - The first release: browsing, background playback with an on-screen ticker, lyrics, pixel-art covers, Last.fm and ListenBrainz scrobbling, songs downloaded ahead to the card with bit rate steps, and real-time audio scheduling. Settings for the streaming quality, the room for downloaded songs (and clearing them), the menu ticker, background playback and cover art.
 
-[Unreleased]: https://github.com/zakijss/MiniTape/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/zakijss/MiniTape/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/zakijss/MiniTape/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/zakijss/MiniTape/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/zakijss/MiniTape/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/zakijss/MiniTape/compare/v1.1.1...v1.2.0
