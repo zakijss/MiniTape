@@ -231,7 +231,9 @@ type app struct {
 	player playerCtl
 	stack  []*view
 	np     bool // showing Now Playing
-	poke   func()
+	// lastHeldSeek is when a held Left or Right last seeked (see seekHeld)
+	lastHeldSeek time.Time
+	poke         func()
 	// note, if set, takes the header's second line until the next button
 	// press: what a button did ("Up next: ...")
 	note string
@@ -517,9 +519,10 @@ func main() {
 			if !ok {
 				return
 			}
-			// A held button repeats; only scrolling should; a held A, R2
-			// or Y would flip play, the star or reload over and over.
-			if !ev.Pressed || ev.Repeat && !a.scrolls(ev.Button) {
+			// A held button repeats; only scrolling and seeking should; a
+			// held A, R2 or Y would flip play, the star or reload over and
+			// over.
+			if !ev.Pressed || ev.Repeat && !a.scrolls(ev.Button) && !a.seekHeld(ev.Button, time.Now()) {
 				continue
 			}
 			if ev.Button == ui.Menu || (ev.Button == ui.B && !a.np && len(a.stack) == 1) {
@@ -1209,6 +1212,20 @@ func (a *app) scrolls(b ui.Button) bool {
 		return !a.np
 	}
 	return false
+}
+
+// holdSeekEvery is how often a held Left or Right seeks again on Now
+// Playing: each seek starts the stream again, so not at the button's own
+// repeat rate.
+const holdSeekEvery = 300 * time.Millisecond
+
+// seekHeld reports whether a repeat of held button b should seek again.
+func (a *app) seekHeld(b ui.Button, now time.Time) bool {
+	if !a.np || b != ui.Left && b != ui.Right || now.Sub(a.lastHeldSeek) < holdSeekEvery {
+		return false
+	}
+	a.lastHeldSeek = now
+	return true
 }
 
 // sleepTimers are the choices of the sleep timer, in minutes; -1 is the

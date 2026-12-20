@@ -207,3 +207,18 @@ func TestTrackLabelIsolatesTitle(t *testing.T) {
 		t.Errorf("trackLabel = %q", got)
 	}
 }
+
+// A held Left or Right seeks again on Now Playing, but not at every repeat
+// of the button; elsewhere it doesn't.
+func TestSeekHeld(t *testing.T) {
+	a := &app{np: true}
+	t0 := time.Now()
+	if !a.seekHeld(ui.Right, t0) || a.seekHeld(ui.Right, t0.Add(100*time.Millisecond)) ||
+		!a.seekHeld(ui.Left, t0.Add(holdSeekEvery)) || a.seekHeld(ui.A, t0.Add(time.Hour)) {
+		t.Error("held seeks on Now Playing: want one per holdSeekEvery, Left and Right only")
+	}
+	a.np = false
+	if a.seekHeld(ui.Right, t0.Add(2*time.Hour)) {
+		t.Error("a held Right seeked outside Now Playing")
+	}
+}

@@ -39,7 +39,7 @@ In the lists, **Y** refreshes from the server (lists open at once from the copy 
 |---|---|
 | A | pause, play |
 | L1 / R1 | previous / next song |
-| Left / Right | back / forward 10 seconds |
+| Left / Right | back / forward 10 seconds; hold to keep going |
 | R2 | star or unstar |
 | L2 | repeat all, one, off |
 | SELECT | sleep timer |
