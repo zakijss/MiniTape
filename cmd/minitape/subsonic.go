@@ -14,6 +14,7 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -223,6 +224,20 @@ type response struct {
 	} `json:"subsonic-response"`
 }
 
+// passwordSafe reports whether the legacy login, which puts the password
+// in the URL, may be used with base: over https, over the tailnet (which
+// encrypts), or on the device itself. Plain http on Wi-Fi shows it to
+// anyone listening.
+func passwordSafe(base string) bool {
+	u, err := url.Parse(base)
+	if err != nil {
+		return false
+	}
+	h := u.Hostname()
+	ip := net.ParseIP(h)
+	return u.Scheme == "https" || tnet.OnTailnet(u.Host) || h == "localhost" || (ip != nil && ip.IsLoopback())
+}
+
 // params adds the auth parameters: token = md5(password + salt), or the
 // legacy "enc:" password for servers without token support.
 // Called with loginMu held for reading.
@@ -311,13 +326,17 @@ func (c *Subsonic) fetch(endpoint string, extra url.Values) (*response, []byte, 
 	}
 	if r.R.Status != "ok" {
 		c.loginMu.Lock()
-		retry := r.R.Error != nil && r.R.Error.Code == 41 && !c.legacy
+		noTokens := r.R.Error != nil && r.R.Error.Code == 41 && !c.legacy
+		retry := noTokens && passwordSafe(c.Base)
 		if retry {
 			c.legacy = true // the server doesn't take tokens: retry with the password
 		}
 		c.loginMu.Unlock()
 		if retry {
 			return c.fetch(endpoint, extra)
+		}
+		if noTokens {
+			return nil, nil, screenError("This server only takes the password itself, and MiniTape won't send it over plain http. Use an https address, or reach the server over your tailnet.")
 		}
 		if r.R.Error != nil {
 			if r.R.Error.Code == 40 {

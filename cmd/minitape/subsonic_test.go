@@ -36,6 +36,24 @@ func TestLegacyAuthFallback(t *testing.T) {
 	}
 }
 
+// The legacy login puts the password in the URL, so it is only used where
+// nobody on the Wi-Fi can read it.
+func TestPasswordSafe(t *testing.T) {
+	for base, want := range map[string]bool{
+		"https://music.example.com":   true,
+		"http://127.0.0.1:4533":       true,
+		"http://localhost:4533":       true,
+		"http://192.168.1.20:4533":    false,
+		"http://music.example.com":    false,
+		"http://100.101.102.103:4533": true, // a tailnet address
+		"://bad":                      false,
+	} {
+		if got := passwordSafe(base); got != want {
+			t.Errorf("%s: %v, want %v", base, got, want)
+		}
+	}
+}
+
 // Broken or unexpected replies come back as errors (or empty lists), never
 // a panic.
 func TestMalformedReplies(t *testing.T) {
@@ -131,5 +149,14 @@ func TestLyricsInTimeOrder(t *testing.T) {
 	}
 	if got := lines[currentLine(lines, 6*time.Second)].Text; got != "bridge" {
 		t.Errorf("at 0:06 the line shown is %q, want bridge", got)
+	}
+}
+
+func TestHalfPlayed(t *testing.T) {
+	at := func(dur int, el time.Duration) bool {
+		return halfPlayed(NowPlaying{Song: Song{Duration: dur}, Elapsed: el})
+	}
+	if at(200, 99*time.Second) || !at(200, 100*time.Second) || at(20, 15*time.Second) || !at(1200, 4*time.Minute) {
+		t.Error("half of the song or 4 minutes, songs over 30 s only")
 	}
 }

@@ -316,6 +316,11 @@ func runDaemon(dir string) {
 	// file it under. A play is told apart by the player's count of
 	// tracks started, so the same song played again counts again.
 	scrobbled, counted := -1, -1
+	// A song the last run left past that point was counted then: playing
+	// on after a restart isn't a second play.
+	if st := state(); st.Has && halfPlayed(st) {
+		counted = st.Plays
+	}
 	var cur Listen
 	for {
 		select {
@@ -369,8 +374,7 @@ func runDaemon(dir string) {
 						sc.NowPlaying(cur)
 					}
 				}
-				half := time.Duration(st.Song.Duration) * time.Second / 2
-				if key != counted && st.Song.Duration > 30 && st.Elapsed >= min(half, 4*time.Minute) {
+				if key != counted && halfPlayed(st) {
 					counted = key
 					if toServer {
 						go sub.Scrobble(st.Song.ID, true)
@@ -743,4 +747,11 @@ func removeEnv(env []string, names ...string) []string {
 		}
 	}
 	return out
+}
+
+// halfPlayed reports whether the song has played long enough to count as
+// a play: half of it or 4 minutes, and only songs over 30 s.
+func halfPlayed(st NowPlaying) bool {
+	half := time.Duration(st.Song.Duration) * time.Second / 2
+	return st.Song.Duration > 30 && st.Elapsed >= min(half, 4*time.Minute)
 }

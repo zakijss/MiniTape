@@ -313,9 +313,15 @@ func (r *relay) downloaded(f *fetch, kbps float64) {
 	}
 }
 
-// cacheKey names a downloaded song: its id and the bit rate it was
-// fetched at.
-func cacheKey(id string, kbps int) string { return fmt.Sprintf("stream/%s@%d", id, kbps) }
+// cacheKey names a downloaded song: the server it came from (two servers
+// can use the same ids), its id and the bit rate it was fetched at.
+func (r *relay) cacheKey(id string, kbps int) string {
+	host := ""
+	if u, err := url.Parse(r.src(id, 0, kbps)); err == nil {
+		host = u.Host
+	}
+	return fmt.Sprintf("stream/%s/%s@%d", host, id, kbps)
+}
 
 // start begins fetching song id from at seconds, once the fetches in after
 // have finished downloading. The caller holds mu.
@@ -329,7 +335,7 @@ func (r *relay) start(id string, at int, after ...*fetch) *fetch {
 	// A song on the card plays from there, at the best rate it was kept at.
 	if at == 0 && r.store != nil {
 		for _, kbps := range r.rates() {
-			if file, ok := r.store.Open(cacheKey(id, kbps)); ok {
+			if file, ok := r.store.Open(r.cacheKey(id, kbps)); ok {
 				f.fromFile(file, kbps)
 				return f
 			}
@@ -529,7 +535,7 @@ func (f *fetch) run(r *relay) {
 	}
 	// Keep the whole song on the card for next time (not one started part
 	// way through, as after a game).
-	if tmp != "" && f.at == 0 && r.store.Commit(tmp, cacheKey(f.id, f.rate)) == nil {
+	if tmp != "" && f.at == 0 && r.store.Commit(tmp, r.cacheKey(f.id, f.rate)) == nil {
 		f.mu.Lock()
 		f.tmp = ""
 		f.mu.Unlock()
