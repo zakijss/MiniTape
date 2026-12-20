@@ -313,6 +313,37 @@ func localArtists(all []localSong) []Artist {
 	return ars
 }
 
+// localSongsAZ are the songs on the card by title, A to Z.
+func localSongsAZ(all []localSong) []Song {
+	songs := songsOf(all)
+	slices.SortStableFunc(songs, func(a, b Song) int { return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)) })
+	return songs
+}
+
+// searchLocal finds the artists, albums and songs on the card whose name
+// contains q, case ignored; a song also by its artist. At most
+// maxLocalQueue songs.
+func searchLocal(all []localSong, q string) (ars []Artist, als []Album, songs []Song) {
+	q = strings.ToLower(strings.TrimSpace(q))
+	has := func(s string) bool { return strings.Contains(strings.ToLower(s), q) }
+	for _, x := range localArtists(all) {
+		if has(x.Name) {
+			ars = append(ars, x)
+		}
+	}
+	for _, x := range localAlbums(all) {
+		if has(x.Name) {
+			als = append(als, x)
+		}
+	}
+	for _, x := range localSongsAZ(all) {
+		if len(songs) < maxLocalQueue && (has(x.Title) || has(x.Artist)) {
+			songs = append(songs, x)
+		}
+	}
+	return ars, als, songs
+}
+
 // ---- the screens ----
 
 // localSongs are the songs on the card, read in the background.
@@ -356,7 +387,42 @@ func (a *app) localItems() []ui.Item {
 			Value: func() { a.push(a.localFolder(root)) }},
 		{Label: "Artists", Icon: "person", Chevron: true, Sub: "From the songs' tags", Value: func() { a.push(a.localArtists()) }},
 		{Label: "Albums", Icon: "disc", Chevron: true, Sub: "From the songs' tags", Value: func() { a.push(a.localAlbums()) }},
+		{Label: "All songs", Icon: "note", Chevron: true, Sub: "A to Z by title", Value: func() { a.push(a.localAllSongs()) }},
+		{Label: "Search", Icon: "eye", Chevron: true, Sub: "Artists, albums and songs on the card", Value: func() {
+			a.search("", func(q string) ([]Artist, []Album, []Song, error) {
+				all, err := a.localSongs()
+				ars, als, songs := searchLocal(all, q)
+				return ars, als, songs, err
+			})
+		}},
 	}
+}
+
+// localAllSongs lists every song on the card by title. A plays from the
+// song, START puts it next, X shuffles them all.
+func (a *app) localAllSongs() *view {
+	v := &view{title: "All songs", letter: labelLetter}
+	v.open = func(it *ui.Item) {
+		if i, ok := it.Value.(int); ok {
+			a.player.Play(window(v.songs, i))
+			a.np = true
+		}
+	}
+	v.play = func() {
+		if it := v.list.Selected(); it != nil && !a.playNext(v, it) {
+			v.open(it)
+		}
+	}
+	v.shuffle = func() { a.playShuffled(v.songs) }
+	return a.loadLocal(v, func(all []localSong) ([]ui.Item, func(), error) {
+		songs := localSongsAZ(all)
+		items := make([]ui.Item, len(songs))
+		for i, s := range songs {
+			items[i] = ui.Item{Label: s.Title, Sub: s.Artist, Detail: fmtDur(s.Duration), Value: i}
+		}
+		sub := songCount(len(songs))
+		return items, func() { v.songs, v.sub = songs, sub }, nil
+	})
 }
 
 // localHome is "On this card", on the first screen when a server is set

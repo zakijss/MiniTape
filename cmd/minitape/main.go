@@ -749,7 +749,9 @@ func (a *app) home() *view {
 		{Label: "Most played", Sub: "Your favourites", Icon: "chart", Chevron: true, Value: albums("Most played", "frequent")},
 		{Label: "Recently played", Sub: "Pick up where you left off", Icon: "clock", Chevron: true, Value: albums("Recently played", "recent")},
 		{Label: "Starred", Sub: "Albums and songs you starred", Icon: "star", Chevron: true, Value: func() { a.push(a.starred()) }},
-		{Label: "Search", Icon: "eye", Chevron: true, Sub: "Artists, albums and songs", Value: func() { a.search("") }},
+		{Label: "Search", Icon: "eye", Chevron: true, Sub: "Artists, albums and songs", Value: func() {
+			a.search("", func(q string) ([]Artist, []Album, []Song, error) { return a.sub.SearchAll(q, 20) })
+		}},
 		{Label: "Artists", Icon: "person", Chevron: true, Sub: "Everyone, A to Z", Value: func() { a.push(a.artists()) }},
 		{Label: "Playlists", Icon: "list", Chevron: true, Sub: "Your playlists", Value: func() { a.push(a.playlists()) }},
 		{Label: "On this card", Icon: "note", Chevron: true, Sub: "Music in " + strings.TrimPrefix(a.cfg.musicDir(), "/mnt/SDCARD/"),
@@ -871,8 +873,9 @@ func (a *app) openArtist(ar Artist) {
 }
 
 // search asks for words with the keyboard and lists the artists, albums
-// and songs that match. A song plays from the found songs onwards.
-func (a *app) search(initial string) {
+// and songs that match, found by find (on the server or the card). A song
+// plays from the found songs onwards.
+func (a *app) search(initial string, find func(q string) ([]Artist, []Album, []Song, error)) {
 	q, ok := a.scr.Prompt(a.input, "Search", initial, "An artist, album or song", false)
 	if !ok || strings.TrimSpace(q) == "" {
 		return
@@ -899,7 +902,7 @@ func (a *app) search(initial string) {
 		}
 	}
 	a.push(a.load(v, func() ([]ui.Item, func(), error) {
-		ars, als, songs, err := a.sub.SearchAll(q, 20)
+		ars, als, songs, err := find(q)
 		var items []ui.Item
 		for _, x := range ars {
 			items = append(items, ui.Item{Label: x.Name, Sub: "Artist", Icon: "person", Tint: ui.Muted, Chevron: true, Value: x})

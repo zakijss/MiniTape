@@ -620,3 +620,30 @@ func TestPlural(t *testing.T) {
 		}
 	}
 }
+
+// All songs lists the card by title; search finds artists, albums and
+// songs (by title or artist) whatever the case.
+func TestLocalSearchAndAllSongs(t *testing.T) {
+	ls := func(path, title, album, artist string) localSong {
+		return localSong{Song: Song{ID: path, Path: path, Title: title, Album: album, Artist: artist}}
+	}
+	all := []localSong{
+		ls("/m/1.mp3", "zebra", "Night", "Moon Band"),
+		ls("/m/2.mp3", "Apple", "Day", "Sun"),
+		ls("/m/3.mp3", "moonlight", "Day", "Sun"),
+	}
+	var titles []string
+	for _, s := range localSongsAZ(all) {
+		titles = append(titles, s.Title)
+	}
+	if strings.Join(titles, " ") != "Apple moonlight zebra" {
+		t.Errorf("all songs: %v", titles)
+	}
+	ars, als, songs := searchLocal(all, " MOON ")
+	if len(ars) != 1 || ars[0].Name != "Moon Band" || len(als) != 0 || len(songs) != 2 || songs[0].Title != "moonlight" || songs[1].Title != "zebra" {
+		t.Errorf("search: %+v %+v %+v", ars, als, songs)
+	}
+	if _, als, _ := searchLocal(all, "day"); len(als) != 1 || als[0].SongCount != 2 {
+		t.Errorf("album search: %+v", als)
+	}
+}

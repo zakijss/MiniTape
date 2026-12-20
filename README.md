@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/a0165947-ddd5-4e33-b878-4a173a2fa1d0
 A music player for [Navidrome](https://www.navidrome.org) and other Subsonic servers, the music on the SD card, and internet radio, on a Miyoo Mini Plus. The music keeps playing in the Onion menu and in other apps, and pauses for games. Part of [MiniDeck](https://github.com/zakijss/MiniDeck).
 
 - Recently added, random, most played and starred albums, artists, playlists, search, and **Shuffle everything** in one press.
-- **On this card** plays the music in `Media/Music` by folder, artist or album, with no server and no Wi-Fi.
+- **On this card** plays the music in `Media/Music` by folder, artist, album or all songs A to Z, and searches it, with no server and no Wi-Fi.
 - **Radio** plays stations from [radio-browser.info](https://www.radio-browser.info), with or without a server, and your server's own stations. It keeps favourites and shows the song a station is on when it sends the title.
 - Plays in the background, with the song scrolling across the top of the screen. Ending the player from Tasks stops the music too, and so does a crash.
 - The queue, the song and the time in it are kept when MiniTape or the device turns off; the next start opens on them, paused.
