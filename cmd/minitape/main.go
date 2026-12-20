@@ -1143,6 +1143,12 @@ func (a *app) handle(ev ui.Event) {
 		case ui.L2:
 			a.player.Repeat((a.player.State().Repeat + 1) % 3)
 		case ui.X:
+			// Stop empties the queue: ask first when that loses more than
+			// the song playing
+			if st := a.player.State(); st.Len > 1 && !a.scr.Confirm(a.input, "Stop the music?",
+				fmt.Sprintf("The queue of %d songs is cleared.", st.Len), "Stop") {
+				break
+			}
 			a.player.Stop()
 			a.np = false
 		}
