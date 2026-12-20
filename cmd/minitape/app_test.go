@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -220,5 +222,36 @@ func TestSeekHeld(t *testing.T) {
 	a.np = false
 	if a.seekHeld(ui.Right, t0.Add(2*time.Hour)) {
 		t.Error("a held Right seeked outside Now Playing")
+	}
+}
+
+// A list of albums ends in a More row after a full page; A on it loads the
+// next page, and the last page has none.
+func TestAlbumListPages(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := albumPage
+		if r.URL.Query().Get("offset") == strconv.Itoa(albumPage) {
+			n = 30
+		}
+		var al []string
+		for i := range n {
+			al = append(al, fmt.Sprintf(`{"id":"%s-%d","name":"A"}`, r.URL.Query().Get("offset"), i))
+		}
+		w.Write([]byte(`{"subsonic-response":{"status":"ok","albumList2":{"album":[` + strings.Join(al, ",") + `]}}}`))
+	}))
+	defer srv.Close()
+	a := testApp(t, srv.URL)
+	v := a.albumList("Recently added", "newest")
+	a.push(v)
+	a.waitLoaded(t, v)
+	last := v.list.Items[len(v.list.Items)-1]
+	if len(v.list.Items) != albumPage+1 || last.Label != "More albums" {
+		t.Fatalf("first page: %d rows, last %q", len(v.list.Items), last.Label)
+	}
+	v.list.Sel = albumPage
+	v.open(&last)
+	a.waitLoaded(t, v)
+	if len(v.list.Items) != albumPage+30 || v.sub != "130 albums" || v.list.Items[albumPage].Value.(Album).ID != "100-0" {
+		t.Fatalf("second page: %d rows, sub %q", len(v.list.Items), v.sub)
 	}
 }

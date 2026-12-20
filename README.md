@@ -30,7 +30,7 @@ Needs a Miyoo Mini Plus on Onion OS 4.4. For a server or radio, Wi-Fi; a Navidro
 
 The first start asks for your server, user name and password, or to play only the music on the card (a server can be added later in **Settings > Music server**). Servers on your private network (Tailscale, Headscale, WireGuard or NetBird) work through [MiniScale](https://github.com/zakijss/MiniScale).
 
-In the lists, **Y** refreshes from the server (lists open at once from the copy on the card), **X** shuffles an album or playlist, and **L2**/**R2** jump to the top and the bottom. While a song plays, **START** on another song puts it next in the queue. In Artists, and in Albums and Folders on the card, **Left**/**Right** go to the previous or next letter (the server's artists by its own letters, so "The Beatles" may be under B); elsewhere they move six rows, as **L1**/**R1** do. **SELECT** opens the now-playing screen from anywhere else in the app.
+Album lists show 100 albums at a time; **More albums** at the bottom loads the next 100. In the lists, **Y** refreshes from the server (lists open at once from the copy on the card), **X** shuffles an album or playlist, and **L2**/**R2** jump to the top and the bottom. While a song plays, **START** on another song puts it next in the queue. In Artists, and in Albums and Folders on the card, **Left**/**Right** go to the previous or next letter (the server's artists by its own letters, so "The Beatles" may be under B); elsewhere they move six rows, as **L1**/**R1** do. **SELECT** opens the now-playing screen from anywhere else in the app.
 
 <details>
 <summary><b>Now playing and the queue</b></summary>

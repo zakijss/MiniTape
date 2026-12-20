@@ -366,7 +366,16 @@ func (c *Subsonic) Ping() error {
 // AlbumList returns up to size albums of a list type: newest, random,
 // frequent, recent or alphabeticalByName.
 func (c *Subsonic) AlbumList(typ string, size int) ([]Album, error) {
-	r, err := c.call("getAlbumList2", url.Values{"type": {typ}, "size": {fmt.Sprint(size)}})
+	return c.AlbumListFrom(typ, size, 0)
+}
+
+// AlbumListFrom is AlbumList from the offset-th album on: the next page.
+func (c *Subsonic) AlbumListFrom(typ string, size, offset int) ([]Album, error) {
+	q := url.Values{"type": {typ}, "size": {fmt.Sprint(size)}}
+	if offset > 0 {
+		q.Set("offset", fmt.Sprint(offset))
+	}
+	r, err := c.call("getAlbumList2", q)
 	if err != nil || r.R.AlbumList2 == nil {
 		return nil, err
 	}

@@ -809,8 +809,27 @@ func (a *app) playAlbum(al Album) {
 	a.np = true
 }
 
+// albumPage is how many albums a list asks the server for at a time.
+const albumPage = 100
+
+// moreAlbums is the Value of the row after a full page of albums: A on it
+// loads the next page.
+type moreAlbums struct{}
+
 func (a *app) albumList(title, typ string) *view {
-	v := &view{title: title, open: a.openAlbum}
+	v := &view{title: title}
+	pages := 1
+	var load func() ([]ui.Item, func(), error)
+	v.open = func(it *ui.Item) {
+		if _, ok := it.Value.(moreAlbums); ok {
+			if !v.loading {
+				pages++
+				a.load(v, load) // the pages before come from the card's copy
+			}
+			return
+		}
+		a.openAlbum(it)
+	}
 	v.play = func() {
 		if it := v.list.Selected(); it != nil {
 			if al, ok := it.Value.(Album); ok {
@@ -818,11 +837,28 @@ func (a *app) albumList(title, typ string) *view {
 			}
 		}
 	}
-	return a.load(v, func() ([]ui.Item, func(), error) {
-		al, err := a.sub.AlbumList(typ, 100)
+	load = func() ([]ui.Item, func(), error) {
+		var al []Album
+		more := false
+		for p := range pages {
+			page, err := a.sub.AlbumListFrom(typ, albumPage, p*albumPage)
+			al = append(al, page...)
+			if err != nil {
+				return a.albumItems(al), nil, err
+			}
+			// random albums come in a new order each time: no next page
+			if more = len(page) == albumPage && typ != "random"; !more {
+				break
+			}
+		}
+		items := a.albumItems(al)
+		if more {
+			items = append(items, ui.Item{Label: "More albums", Sub: fmt.Sprintf("After these %d", len(al)), Icon: "plus", Value: moreAlbums{}})
+		}
 		sub := plural(len(al), "album")
-		return a.albumItems(al), func() { v.sub = sub }, err
-	})
+		return items, func() { v.sub = sub }, nil
+	}
+	return a.load(v, load)
 }
 
 func (a *app) starred() *view {
