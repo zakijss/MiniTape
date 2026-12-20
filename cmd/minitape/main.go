@@ -459,6 +459,8 @@ func main() {
 				scr.Appearance(input)
 			case "Usage data":
 				scr.Analytics(input, appName)
+			case "About":
+				scr.About(input, appName)
 			case "Music server":
 				if setup(scr, input, dir, &cfg, sec, false) {
 					a.player.Stop()
@@ -589,6 +591,7 @@ func settingsItems(cfg Settings, scrobble string, songs int64) []ui.Item {
 		backgroundItem(cfg),
 		menuTickerItem(cfg),
 		coverStyleItem(cfg),
+		ui.AboutItem(appName),
 		ui.AppearanceItem(),
 		ui.AnalyticsItem(appName),
 	}
