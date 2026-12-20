@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -77,5 +79,23 @@ func TestFfplayCommand(t *testing.T) {
 	chrtPath = ""
 	if got := strings.Join(ffplayCommand("/x/ffplay", "a").Args, " "); got != "/x/ffplay a" {
 		t.Errorf("without chrt: %q", got)
+	}
+}
+
+// Only the ffplay processes MiniTape started (marked in their environment)
+// count as left over from an earlier daemon.
+func TestOrphanFfplays(t *testing.T) {
+	dir := t.TempDir()
+	for pid, env := range map[string]string{
+		"10":   "PATH=/bin\x00" + ffplayMark + "\x00",
+		"11":   "PATH=/bin\x00MINITAPE_FFPLAY=0\x00",
+		"self": ffplayMark,
+	} {
+		os.MkdirAll(filepath.Join(dir, pid), 0755)
+		os.WriteFile(filepath.Join(dir, pid, "environ"), []byte(env), 0644)
+	}
+	os.MkdirAll(filepath.Join(dir, "12"), 0755) // gone, or not readable
+	if got := orphanFfplays(dir); len(got) != 1 || got[0] != 10 {
+		t.Errorf("orphans = %v, want [10]", got)
 	}
 }

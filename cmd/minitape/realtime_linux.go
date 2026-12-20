@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os/exec"
 	"syscall"
 	"unsafe"
 )
@@ -14,4 +15,12 @@ func setScheduling(pid, policy, prio int) error {
 		return errno
 	}
 	return nil
+}
+
+// dieWithParent has the kernel kill ffplay when the daemon dies, even by
+// SIGKILL, where its own clean-up can't run. (Strictly, when the thread that
+// started it ends; Go keeps its threads, and the next daemon's start clears
+// any ffplay that still slips through, see orphanFfplays.)
+func dieWithParent(c *exec.Cmd) {
+	c.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 }

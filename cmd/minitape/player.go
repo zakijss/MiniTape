@@ -90,11 +90,42 @@ func inside(path, root string) (string, bool) {
 // open. Without the audioserver ffplay falls back to the device directly.
 func ffplayEnv() []string {
 	env := os.Environ()
+	env = append(env, ffplayMark)
 	env = append(env, "LD_LIBRARY_PATH=/lib:/config/lib:/mnt/SDCARD/miyoo/lib:/mnt/SDCARD/.tmp_update/lib:/mnt/SDCARD/.tmp_update/lib/parasyte")
 	if procs.Running("audioserver") {
 		env = append(env, "LD_PRELOAD=/mnt/SDCARD/miyoo/lib/libpadsp.so")
 	}
 	return env
+}
+
+// ffplayMark is in the environment of every ffplay MiniTape starts, so a
+// new daemon can tell the ones an earlier daemon left running from other
+// apps' ffplay.
+const ffplayMark = "MINITAPE_FFPLAY=1"
+
+// orphanFfplays returns the pids of ffplay processes under procDir that
+// MiniTape started. Called before this daemon starts any, so all of them
+// were left by an earlier one.
+func orphanFfplays(procDir string) []int {
+	var pids []int
+	ents, _ := os.ReadDir(procDir)
+	for _, e := range ents {
+		pid, err := strconv.Atoi(e.Name())
+		if err != nil {
+			continue
+		}
+		env, err := os.ReadFile(filepath.Join(procDir, e.Name(), "environ"))
+		if err != nil {
+			continue
+		}
+		for _, v := range strings.Split(string(env), "\x00") {
+			if v == ffplayMark {
+				pids = append(pids, pid)
+				break
+			}
+		}
+	}
+	return pids
 }
 
 // Play replaces the queue and starts at index i.

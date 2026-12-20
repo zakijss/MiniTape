@@ -49,10 +49,14 @@ var chrtPath = func() string {
 // there is one (chrt replaces itself with ffplay, so the process is
 // ffplay's: pausing and stopping it work the same).
 func ffplayCommand(ffplay string, args ...string) *exec.Cmd {
+	var c *exec.Cmd
 	if chrtPath == "" {
-		return exec.Command(ffplay, args...)
+		c = exec.Command(ffplay, args...)
+	} else {
+		c = exec.Command(chrtPath, append([]string{"-f", strconv.Itoa(audioPriority), ffplay}, args...)...)
 	}
-	return exec.Command(chrtPath, append([]string{"-f", strconv.Itoa(audioPriority), ffplay}, args...)...)
+	dieWithParent(c)
+	return c
 }
 
 // audioBoost gives Onion's audioserver real-time scheduling while music

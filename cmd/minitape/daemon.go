@@ -264,9 +264,19 @@ func runDaemon(dir string) {
 	signal.Notify(sigs, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	go func() { <-sigs; stop() }()
 	srv := &http.Server{Addr: daemonAddr, Handler: mux}
+	ln, err := net.Listen("tcp", daemonAddr)
+	if err != nil {
+		log.Fatal(err) // another daemon already owns the port
+	}
+	// The only daemon now: an ffplay still running was left by one that
+	// was killed or crashed, and would play on over this one.
+	for _, pid := range orphanFfplays("/proc") {
+		log.Printf("stopping ffplay %d left by an earlier player", pid)
+		syscall.Kill(pid, syscall.SIGKILL)
+	}
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatal(err) // another daemon already owns the port
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
 		}
 	}()
 	log.Printf("listening on %s", daemonAddr)

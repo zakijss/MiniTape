@@ -13,7 +13,7 @@ A music player for [Navidrome](https://www.navidrome.org) and other Subsonic ser
 - Recently added, random, most played and starred albums, artists, playlists, search, and **Shuffle everything** in one press.
 - **On this card** plays the music in `Media/Music` by folder, artist or album, with no server and no Wi-Fi.
 - **Radio** plays stations from [radio-browser.info](https://www.radio-browser.info), with or without a server, and your server's own stations. It keeps favourites and shows the song a station is on when it sends the title.
-- Plays in the background, with the song scrolling across the top of the screen.
+- Plays in the background, with the song scrolling across the top of the screen. Ending the player from Tasks stops the music too, and so does a crash.
 - The queue, the song and the time in it are kept when MiniTape or the device turns off; the next start opens on them, paused.
 - Synced lyrics, covers drawn in the interface's pixel style, a sleep timer, and scrobbling to Last.fm and ListenBrainz.
 - Songs download to the card ahead of the music, so they start at once and Wi-Fi drops aren't heard; the bit rate steps down when the link can't keep up. Up to 500 MB of songs (by default) stay on the card and play again offline.
