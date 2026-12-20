@@ -479,7 +479,11 @@ func TestPlayerRadio(t *testing.T) {
 	failed.minPlayed = 100 * time.Millisecond
 	defer failed.Stop()
 	failed.Play(q, 0)
-	time.Sleep(600 * time.Millisecond)
+	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		if st := failed.State(); !st.Playing && st.Err != "" {
+			break
+		}
+	}
 	if st := failed.State(); st.Playing || st.Err == "" {
 		t.Fatalf("after ffplay failed: %+v", st)
 	}
