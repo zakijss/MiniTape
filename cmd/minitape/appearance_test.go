@@ -2,11 +2,11 @@ package main
 
 import "testing"
 
-// Settings ends with Appearance.
+// Settings ends with Appearance and Usage data.
 func TestSettingsHaveAppearance(t *testing.T) {
 	items := settingsItems(Settings{URL: "http://homeserver:4533", User: "alex"}, "Off", 0)
-	if last := items[len(items)-1]; last.Label != "Appearance" || last.Sub == "" {
-		t.Fatalf("Settings end with %+v", last)
+	if look := items[len(items)-2]; look.Label != "Appearance" || look.Sub == "" || items[len(items)-1].Label != "Usage data" {
+		t.Fatalf("Settings end with %+v", items[len(items)-2:])
 	}
 }
 

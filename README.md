@@ -70,6 +70,10 @@ Copy music to `Media/Music` on the SD card, in any folders (set `music_dir` in `
 
 **Settings** has the streaming quality (MP3 at 96 to 320 kbit/s, 192 by default, since the device's FFmpeg is old), how much of the card downloaded songs may use (100 MB to 1 GB) and clearing them, background playback, and the Onion menu ticker. `format` and `max_bitrate` can also be set in `App/MiniTape/settings.json`.
 
+## Privacy
+
+Usage data is off unless you turn it on: MiniTape asks once on first run, and **Settings > Usage data** changes it later. When on, it sends a random install ID (shared by the MiniDeck apps on the card), the app's name and version, the device model and Onion version, and which screens you open and for how long (Home, Browse, Now Playing and Settings; never a title). It never sends your server, your login, or what you browse and play. The server takes your country from the request and does not store your IP address. The data passes through Cloudflare on its way to the developer's server.
+
 ## Building
 
 ```sh

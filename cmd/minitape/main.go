@@ -18,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zakijss/minideck/analytics"
 	"github.com/zakijss/minideck/appdir"
 	"github.com/zakijss/minideck/cache"
 	"github.com/zakijss/minideck/secrets"
@@ -353,6 +354,9 @@ type songLyrics struct {
 // once.
 const lyricsRetry = time.Minute
 
+// appName is the app's name in usage data (see minideck/analytics).
+const appName = "MiniTape"
+
 func main() {
 	version.Flag("minitape")
 	if len(os.Args) > 1 && os.Args[1] == "daemon" {
@@ -368,6 +372,8 @@ func main() {
 		log.Fatal(err)
 	}
 	defer scr.Close()
+	analytics.Start(appName)
+	defer analytics.Close()
 	input := ui.Input()
 	exit := ui.Hint{Button: "B", Label: "Exit"}
 
@@ -380,6 +386,7 @@ func main() {
 		log.Printf("secrets: %v", err)
 	}
 	ui.TraceMark("secrets read")
+	scr.AskAnalytics(input, appName)
 	if !hasServer(cfg, sec) && !cfg.LocalOnly && !firstRun(scr, input, dir, &cfg, sec) {
 		return
 	}
@@ -421,6 +428,7 @@ func main() {
 		}
 	}()
 	a.settings = func() {
+		analytics.Screen("Settings")
 		scrobbling := &scrobbleUI{scr: scr, input: input, dir: dir, cfg: &cfg, sec: sec, http: scrobbleClient(),
 			reload: rp.Reload, flush: rp.FlushScrobbles}
 		songs := filepath.Join(dir, "streams")
@@ -449,6 +457,8 @@ func main() {
 				}
 			case "Appearance":
 				scr.Appearance(input)
+			case "Usage data":
+				scr.Analytics(input, appName)
 			case "Music server":
 				if setup(scr, input, dir, &cfg, sec, false) {
 					a.player.Stop()
@@ -482,6 +492,15 @@ func main() {
 	defer marquee.Stop()
 	skipDraw := false
 	for {
+		// fixed names only: a view's title can be an artist or an album
+		switch {
+		case a.np:
+			analytics.Screen("Now Playing")
+		case len(a.stack) <= 1:
+			analytics.Screen("Home")
+		default:
+			analytics.Screen("Browse")
+		}
 		if !skipDraw {
 			a.draw()
 		}
@@ -571,6 +590,7 @@ func settingsItems(cfg Settings, scrobble string, songs int64) []ui.Item {
 		menuTickerItem(cfg),
 		coverStyleItem(cfg),
 		ui.AppearanceItem(),
+		ui.AnalyticsItem(appName),
 	}
 }
 
