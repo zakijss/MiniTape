@@ -3,7 +3,7 @@ module github.com/zakijss/minitape
 go 1.27
 
 require (
-	github.com/zakijss/minideck v1.3.3
+	github.com/zakijss/minideck v1.3.4-0.20261221190848-eafd66b6d5df
 	golang.org/x/image v0.48.0
 )
 
