@@ -6,6 +6,27 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Usage data, off unless you turn it on: asked once on first run, with a row in Settings to change it. When on, it sends a random install ID, the app's name and version, the device model and Onion version, and which screens you open and for how long. The data passes through Cloudflare; the server keeps the country and not your address. The README's Privacy section says the same.
+- An About screen (Settings) with the release, device, Onion version and free memory.
+- On this card: All songs, A to Z, and Search for the card's artists, albums and songs.
+- Holding Left or Right on Now Playing keeps seeking.
+- Album lists go past 100: More albums loads the next 100.
+
+### Changed
+
+- X on Now Playing asks before it clears a queue of more than one song.
+
+### Fixed
+
+- The music stops when the player is killed or crashes, and music left playing by an earlier player stops on the next start.
+- A song is not scrobbled twice after the service restarts.
+
+### Security
+
+- A password is never sent over plain http outside the tailnet or this device, and a downloaded song's file name includes its server.
+
 ## [1.4.1] - 2026-12-07
 
 ### Fixed
